@@ -22,3 +22,8 @@ artifacts/*
 .idea/
 .DS_Store
 Thumbs.db
+# Week 4: never commit keys or local env files
+*.key
+*.pem
+.env
+certs/
