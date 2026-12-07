@@ -1,0 +1,13 @@
+== T1 wrong port
+curl: (7) Failed to connect to 127.0.0.1 port 8001 after 0 ms: Could not connect to server
+ exit=7
+== T2 bad host
+curl: (6) Could not resolve host: nosuchhost.invalid
+ exit=6
+== T3 404
+HTTP/1.1 404 Not Found
+== T4 405
+HTTP/1.1 405 Method Not Allowed
+== T5 404 --fail
+curl: (22) The requested URL returned error: 404
+ exit=22

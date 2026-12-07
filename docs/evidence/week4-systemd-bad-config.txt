@@ -1,0 +1,22 @@
+● insurance-api.service - Insurance Claims ML API (Uvicorn / FastAPI)
+     Loaded: loaded (/etc/systemd/system/insurance-api.service; enabled; preset: enabled)
+     Active: activating (auto-restart) (Result: exit-code) since Mon 2026-12-07 13:53:06 UTC; 2s ago
+ Invocation: ee1eeb325051433d9936db332830dc53
+    Process: 47954 ExecStart=/home/ubuntu/insurance-claim-ml-platform/.venv/bin/python -m uvicorn app.main:app --host ${APP_HOST} --port ${APP_PORT} --log-level ${LOG_LEVEL} (code=exited, status=2)
+   Main PID: 47954 (code=exited, status=2)
+   Mem peak: 16.6M
+        CPU: 166ms
+Dec 07 13:53:03 ip-172-31-31-51 python[47925]: Usage: python -m uvicorn [OPTIONS] APP
+Dec 07 13:53:03 ip-172-31-31-51 python[47925]: Try 'python -m uvicorn --help' for help.
+Dec 07 13:53:03 ip-172-31-31-51 python[47925]: Error: Invalid value for '--log-level': 'verbose' is not one of 'critical', 'error', 'warning', 'info', 'debug', 'trace'.
+Dec 07 13:53:03 ip-172-31-31-51 systemd[1]: insurance-api.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+Dec 07 13:53:03 ip-172-31-31-51 systemd[1]: insurance-api.service: Failed with result 'exit-code'.
+Dec 07 13:53:06 ip-172-31-31-51 systemd[1]: insurance-api.service: Scheduled restart job, restart counter is at 1.
+Dec 07 13:53:06 ip-172-31-31-51 systemd[1]: Started insurance-api.service - Insurance Claims ML API (Uvicorn / FastAPI).
+Dec 07 13:53:06 ip-172-31-31-51 python[47954]: Usage: python -m uvicorn [OPTIONS] APP
+Dec 07 13:53:06 ip-172-31-31-51 python[47954]: Try 'python -m uvicorn --help' for help.
+Dec 07 13:53:06 ip-172-31-31-51 python[47954]: Error: Invalid value for '--log-level': 'verbose' is not one of 'critical', 'error', 'warning', 'info', 'debug', 'trace'.
+Dec 07 13:53:06 ip-172-31-31-51 systemd[1]: insurance-api.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+Dec 07 13:53:06 ip-172-31-31-51 systemd[1]: insurance-api.service: Failed with result 'exit-code'.
+== restore
+http=200
