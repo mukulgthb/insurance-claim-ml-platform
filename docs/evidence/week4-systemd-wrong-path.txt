@@ -1,0 +1,42 @@
+[Service]
+ExecStart=
+ExecStart=/home/ubuntu/insurance-claim-ml-platform/.venv/bin/pythonX -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+● insurance-api.service - Insurance Claims ML API (Uvicorn / FastAPI)
+     Loaded: loaded (/etc/systemd/system/insurance-api.service; enabled; preset: enabled)
+    Drop-In: /etc/systemd/system/insurance-api.service.d
+             └─override.conf
+     Active: activating (auto-restart) (Result: exit-code) since Mon 2026-12-07 10:26:10 UTC; 1s ago
+ Invocation: f4dfa76b51714e45b64d53a6d1753461
+    Process: 29194 ExecStart=/home/ubuntu/insurance-claim-ml-platform/.venv/bin/pythonX -m uvicorn app.main:app --host 127.0.0.1 --port 8000 (code=exited, status=203/EXEC)
+   Main PID: 29194 (code=exited, status=203/EXEC)
+   Mem peak: 1.9M
+        CPU: 10ms
+Dec 07 10:24:51 ip-172-31-31-51 systemd[1]: insurance-api.service: Scheduled restart job, restart counter is at 5.
+Dec 07 10:24:51 ip-172-31-31-51 systemd[1]: insurance-api.service: Start request repeated too quickly.
+Dec 07 10:24:51 ip-172-31-31-51 systemd[1]: insurance-api.service: Failed with result 'exit-code'.
+Dec 07 10:24:51 ip-172-31-31-51 systemd[1]: Failed to start insurance-api.service - Insurance Claims ML API (Uvicorn / FastAPI).
+Dec 07 10:26:07 ip-172-31-31-51 systemd[1]: Started insurance-api.service - Insurance Claims ML API (Uvicorn / FastAPI).
+Dec 07 10:26:07 ip-172-31-31-51 (pythonX)[29170]: insurance-api.service: Unable to locate executable '/home/ubuntu/insurance-claim-ml-platform/.venv/bin/pythonX': No such file or directory
+Dec 07 10:26:07 ip-172-31-31-51 (pythonX)[29170]: insurance-api.service: Failed at step EXEC spawning /home/ubuntu/insurance-claim-ml-platform/.venv/bin/pythonX: No such file or directory
+Dec 07 10:26:07 ip-172-31-31-51 systemd[1]: insurance-api.service: Main process exited, code=exited, status=203/EXEC
+Dec 07 10:26:07 ip-172-31-31-51 systemd[1]: insurance-api.service: Failed with result 'exit-code'.
+Dec 07 10:26:10 ip-172-31-31-51 systemd[1]: insurance-api.service: Scheduled restart job, restart counter is at 1.
+Dec 07 10:26:10 ip-172-31-31-51 systemd[1]: Started insurance-api.service - Insurance Claims ML API (Uvicorn / FastAPI).
+Dec 07 10:26:10 ip-172-31-31-51 (pythonX)[29194]: insurance-api.service: Unable to locate executable '/home/ubuntu/insurance-claim-ml-platform/.venv/bin/pythonX': No such file or directory
+Dec 07 10:26:10 ip-172-31-31-51 (pythonX)[29194]: insurance-api.service: Failed at step EXEC spawning /home/ubuntu/insurance-claim-ml-platform/.venv/bin/pythonX: No such file or directory
+Dec 07 10:26:10 ip-172-31-31-51 systemd[1]: insurance-api.service: Main process exited, code=exited, status=203/EXEC
+Dec 07 10:26:10 ip-172-31-31-51 systemd[1]: insurance-api.service: Failed with result 'exit-code'.
+curl: (7) Failed to connect to 127.0.0.1 port 8000 after 0 ms: Could not connect to server
+curl exit=7
+● insurance-api.service - Insurance Claims ML API (Uvicorn / FastAPI)
+     Loaded: loaded (/etc/systemd/system/insurance-api.service; enabled; preset: enabled)
+     Active: active (running) since Mon 2026-12-07 10:28:35 UTC; 4s ago
+ Invocation: 376fc7d2f7ad471391193646fe422215
+   Main PID: 30149 (python)
+      Tasks: 3 (limit: 627)
+  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+  0      0   0      0   0      0      0      0                              0100     73 100     73   0      0   4505      0                              0100     73 100     73   0      0   4482      0                              0100     73 100     73   0      0   4456      0                              0
+HTTP/1.1 200 OK
+date: Mon, 07 Dec 2026 10:28:38 GMT
+server: uvicorn

@@ -1,0 +1,26 @@
+MainPID=21379
+NRestarts=1
+ActiveState=active
+MainPID=23085
+NRestarts=2
+  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+  0      0   0      0   0      0      0      0                              0100     73 100     73   0      0   4413      0                              0100     73 100     73   0      0   4391      0                              0100     73 100     73   0      0   4367      0                              0
+HTTP/1.1 200 OK
+date: Mon, 07 Dec 2026 10:10:05 GMT
+server: uvicorn
+Dec 07 10:08:20 ip-172-31-31-51 python[21379]: INFO:     127.0.0.1:43848 - "GET /health HTTP/1.1" 200 OK
+Dec 07 10:09:59 ip-172-31-31-51 systemd[1]: insurance-api.service: Main process exited, code=killed, status=9/KILL
+Dec 07 10:09:59 ip-172-31-31-51 systemd[1]: insurance-api.service: Failed with result 'signal'.
+Dec 07 10:09:59 ip-172-31-31-51 systemd[1]: insurance-api.service: Consumed 2.378s CPU time over 4min 30.640s wall clock time, 168.4M memory peak.
+Dec 07 10:10:03 ip-172-31-31-51 systemd[1]: insurance-api.service: Scheduled restart job, restart counter is at 2.
+Dec 07 10:10:03 ip-172-31-31-51 systemd[1]: Started insurance-api.service - Insurance Claims ML API (Uvicorn / FastAPI).
+Dec 07 10:10:03 ip-172-31-31-51 python[23085]: INFO:     Started server process [23085]
+Dec 07 10:10:03 ip-172-31-31-51 python[23085]: INFO:     Waiting for application startup.
+Dec 07 10:10:03 ip-172-31-31-51 python[23085]: INFO:claims-api:Loading model artifact
+Dec 07 10:10:03 ip-172-31-31-51 python[23085]: INFO:claims-api:Starting API in environment=development
+Dec 07 10:10:04 ip-172-31-31-51 python[23085]: INFO:claims-api:Model loaded successfully: version=synthetic-claims-v1
+Dec 07 10:10:04 ip-172-31-31-51 python[23085]: INFO:     Application startup complete.
+Dec 07 10:10:04 ip-172-31-31-51 python[23085]: INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+Dec 07 10:10:05 ip-172-31-31-51 python[23085]: INFO:claims-api:method=GET path=/health status=200 duration_ms=1.566
+Dec 07 10:10:05 ip-172-31-31-51 python[23085]: INFO:     127.0.0.1:60102 - "GET /health HTTP/1.1" 200 OK

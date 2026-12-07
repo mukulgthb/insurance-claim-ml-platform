@@ -1,0 +1,44 @@
+[Service]
+ExecStart=
+ExecStart=/bin/false
+× insurance-api.service - Insurance Claims ML API (Uvicorn / FastAPI)
+     Loaded: loaded (/etc/systemd/system/insurance-api.service; enabled; preset: enabled)
+    Drop-In: /etc/systemd/system/insurance-api.service.d
+             └─override.conf
+     Active: failed (Result: exit-code) since Mon 2026-12-07 10:35:24 UTC; 8s ago
+   Duration: 18ms
+ Invocation: 263a2aca493c4cffb5698affe4b94d32
+    Process: 32788 ExecStart=/bin/false (code=exited, status=1/FAILURE)
+   Main PID: 32788 (code=exited, status=1/FAILURE)
+   Mem peak: 1.9M
+        CPU: 13ms
+
+ActiveState=failed
+SubState=failed
+Result=exit-code
+NRestarts=5
+Dec 07 10:33:39 ip-172-31-31-51 systemd[1]: insurance-api.service: Failed with result 'exit-code'.
+Dec 07 10:33:39 ip-172-31-31-51 systemd[1]: Failed to start insurance-api.service - Insurance Claims ML API (Uvicorn / FastAPI).
+Dec 07 10:35:08 ip-172-31-31-51 systemd[1]: Started insurance-api.service - Insurance Claims ML API (Uvicorn / FastAPI).
+Dec 07 10:35:08 ip-172-31-31-51 systemd[1]: insurance-api.service: Main process exited, code=exited, status=1/FAILURE
+Dec 07 10:35:08 ip-172-31-31-51 systemd[1]: insurance-api.service: Failed with result 'exit-code'.
+Dec 07 10:35:11 ip-172-31-31-51 systemd[1]: insurance-api.service: Scheduled restart job, restart counter is at 1.
+Dec 07 10:35:11 ip-172-31-31-51 systemd[1]: Started insurance-api.service - Insurance Claims ML API (Uvicorn / FastAPI).
+Dec 07 10:35:11 ip-172-31-31-51 systemd[1]: insurance-api.service: Main process exited, code=exited, status=1/FAILURE
+Dec 07 10:35:11 ip-172-31-31-51 systemd[1]: insurance-api.service: Failed with result 'exit-code'.
+Dec 07 10:35:14 ip-172-31-31-51 systemd[1]: insurance-api.service: Scheduled restart job, restart counter is at 2.
+Dec 07 10:35:14 ip-172-31-31-51 systemd[1]: Started insurance-api.service - Insurance Claims ML API (Uvicorn / FastAPI).
+Dec 07 10:35:14 ip-172-31-31-51 systemd[1]: insurance-api.service: Main process exited, code=exited, status=1/FAILURE
+Dec 07 10:35:14 ip-172-31-31-51 systemd[1]: insurance-api.service: Failed with result 'exit-code'.
+Dec 07 10:35:18 ip-172-31-31-51 systemd[1]: insurance-api.service: Scheduled restart job, restart counter is at 3.
+Dec 07 10:35:18 ip-172-31-31-51 systemd[1]: Started insurance-api.service - Insurance Claims ML API (Uvicorn / FastAPI).
+Dec 07 10:35:18 ip-172-31-31-51 systemd[1]: insurance-api.service: Main process exited, code=exited, status=1/FAILURE
+Dec 07 10:35:18 ip-172-31-31-51 systemd[1]: insurance-api.service: Failed with result 'exit-code'.
+Dec 07 10:35:21 ip-172-31-31-51 systemd[1]: insurance-api.service: Scheduled restart job, restart counter is at 4.
+Dec 07 10:35:21 ip-172-31-31-51 systemd[1]: Started insurance-api.service - Insurance Claims ML API (Uvicorn / FastAPI).
+Dec 07 10:35:21 ip-172-31-31-51 systemd[1]: insurance-api.service: Main process exited, code=exited, status=1/FAILURE
+Dec 07 10:35:21 ip-172-31-31-51 systemd[1]: insurance-api.service: Failed with result 'exit-code'.
+Dec 07 10:35:24 ip-172-31-31-51 systemd[1]: insurance-api.service: Scheduled restart job, restart counter is at 5.
+Dec 07 10:35:24 ip-172-31-31-51 systemd[1]: insurance-api.service: Start request repeated too quickly.
+Dec 07 10:35:24 ip-172-31-31-51 systemd[1]: insurance-api.service: Failed with result 'exit-code'.
+Dec 07 10:35:24 ip-172-31-31-51 systemd[1]: Failed to start insurance-api.service - Insurance Claims ML API (Uvicorn / FastAPI).

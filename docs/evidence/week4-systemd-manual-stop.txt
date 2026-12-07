@@ -1,0 +1,14 @@
+○ insurance-api.service - Insurance Claims ML API (Uvicorn / FastAPI)
+     Loaded: loaded (/etc/systemd/system/insurance-api.service; enabled; preset: enabled)
+     Active: inactive (dead) since Mon 2026-12-07 10:51:58 UTC; 10s ago
+   Duration: 2min 25.775s
+ Invocation: a94cb03a4f82458e9545f40d48fac38c
+    Process: 38144 ExecStart=/home/ubuntu/insurance-claim-ml-platform/.venv/bin/python -m uvicorn app.main:app --host ${APP_HOST} --port ${APP_PORT} --log-level ${LOG_LEVEL} (code=killed, signal=TERM)
+curl: (7) Failed to connect to 127.0.0.1 port 8000 after 0 ms: Could not connect to server
+curl exit=7
+  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+  0      0   0      0   0      0      0      0                              0100     73 100     73   0      0   3870      0                              0100     73 100     73   0      0   3854      0                              0100     73 100     73   0      0   3841      0                              0
+HTTP/1.1 200 OK
+date: Mon, 07 Dec 2026 10:52:12 GMT
+server: uvicorn
