@@ -1,3 +1,4 @@
+import os
 import logging
 from contextlib import asynccontextmanager
 from time import perf_counter
@@ -7,8 +8,13 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.model import ModelService
 
+APP_ENV = os.getenv("APP_ENV", "unset")
 
-logging.basicConfig(level=logging.INFO)
+_VALID = {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}
+LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
+logging.basicConfig(level=LOG_LEVEL)
+if LOG_LEVEL not in _VALID:
+    LOG_LEVEL = "INFO"
 logger = logging.getLogger("claims-api")
 
 
@@ -38,6 +44,7 @@ class PredictionResponse(BaseModel):
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info("Loading model artifact")
+    logger.info("Starting API in environment=%s", APP_ENV)
 
     app.state.model_service = ModelService()
 

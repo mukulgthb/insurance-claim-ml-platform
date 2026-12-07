@@ -1,0 +1,6 @@
+== before
+APP_ENV=development
+== after edit and restart
+Dec 07 09:44:36 ip-172-31-31-51 python[13611]: INFO:claims-api:Starting API in environment=staging-test
+== reverted
+Dec 07 09:44:39 ip-172-31-31-51 python[13650]: INFO:claims-api:Starting API in environment=development
