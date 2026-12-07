@@ -1,0 +1,9 @@
+== DROP
+curl: (28) Connection timed out after 5002 milliseconds
+ exit=28
+== REJECT
+curl: (7) Failed to connect to 127.0.0.1 port 8000 after 0 ms: Could not connect to server
+ exit=7
+== recovered
+no leftover rules
+http=200

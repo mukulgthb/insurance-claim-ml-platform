@@ -1,0 +1,10 @@
+2026-12-07 11:43:34
+● insurance-api.service - Insurance Claims ML API (Uvicorn / FastAPI)
+     Loaded: loaded (/etc/systemd/system/insurance-api.service; enabled; preset: enabled)
+     Active: active (running) since Mon 2026-12-07 11:43:40 UTC; 21s ago
+ Invocation: cb29109efe4f44f49c8bbc9f5cd4a551
+   Main PID: 598 (python)
+      Tasks: 3 (limit: 627)
+HTTP/1.1 200 OK
+date: Mon, 07 Dec 2026 11:44:01 GMT
+server: uvicorn

@@ -1,0 +1,9 @@
+== second uvicorn on 8000
+INFO:     Application startup complete.
+ERROR:    [Errno 98] error while attempting to bind on address ('127.0.0.1', 8000): [errno 98] address already in use
+INFO:     Waiting for application shutdown.
+INFO:claims-api:Shutting down model service
+INFO:     Application shutdown complete.
+== who owns the port
+State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess                           
+LISTEN 0      2048       127.0.0.1:8000      0.0.0.0:*    users:(("python",pid=38634,fd=7))

@@ -1,0 +1,8 @@
+== bind: 0.0.0.0
+LISTEN 0      2048         0.0.0.0:8000      0.0.0.0:*    users:(("python",pid=37532,fd=7))                                                 
+== loopback
+http=200
+curl exit=0
+== private IP
+http=200
+curl exit=0

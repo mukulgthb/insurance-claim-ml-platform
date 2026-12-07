@@ -1,0 +1,9 @@
+== bind: 127.0.0.1
+LISTEN 0      2048       127.0.0.1:8000      0.0.0.0:*    users:(("python",pid=37084,fd=7))                                                 
+== loopback
+http=200
+curl exit=0
+== private IP
+curl: (7) Failed to connect to 172.31.31.51 port 8000 after 0 ms: Could not connect to server
+http=000
+curl exit=7
