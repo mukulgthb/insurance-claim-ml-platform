@@ -1,0 +1,24 @@
+== 1 no client certificate
+curl: (56) Recv failure: Connection reset by peer
+ exit=56
+== 2 client cert from untrusted CA
+curl: (56) Recv failure: Connection reset by peer
+ exit=56
+== 3 valid client cert
+{"status":"ok","model_loaded":true,"model_version":"synthetic-claims-v1"} exit=0
+== 4 valid client cert, hostname mismatch
+curl: (60) SSL: no alternative certificate subject name matches target hostname 'wrong.example'
+More details here: https://curl.se/docs/sslcerts.html
+
+curl failed to verify the legitimacy of the server and therefore could not
+establish a secure connection to it. To learn more about this situation and
+how to fix it, please visit the webpage mentioned above.
+ exit=60
+== 5 valid client cert, server not trusted by client
+curl: (60) SSL certificate OpenSSL verify result: self-signed certificate in certificate chain (19)
+More details here: https://curl.se/docs/sslcerts.html
+
+curl failed to verify the legitimacy of the server and therefore could not
+establish a secure connection to it. To learn more about this situation and
+how to fix it, please visit the webpage mentioned above.
+ exit=60
