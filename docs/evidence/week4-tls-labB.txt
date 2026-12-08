@@ -1,0 +1,31 @@
+2026-12-08T07:03:49+00:00
+== 1 no trust (system store only)
+curl: (60) SSL certificate OpenSSL verify result: unable to get local issuer certificate (20)
+More details here: https://curl.se/docs/sslcerts.html
+
+curl failed to verify the legitimacy of the server and therefore could not
+establish a secure connection to it. To learn more about this situation and
+how to fix it, please visit the webpage mentioned above.
+ exit=60
+== 2 trust our CA
+{"status":"ok","model_loaded":true,"model_version":"synthetic-claims-v1"} exit=0
+== 3 trust our CA, connect by IP (SAN has the IP)
+{"status":"ok","model_loaded":true,"model_version":"synthetic-claims-v1"} exit=0
+== 4 trust our CA, name NOT in SAN
+curl: (60) SSL: no alternative certificate subject name matches target hostname 'wrong.example'
+More details here: https://curl.se/docs/sslcerts.html
+
+curl failed to verify the legitimacy of the server and therefore could not
+establish a secure connection to it. To learn more about this situation and
+how to fix it, please visit the webpage mentioned above.
+ exit=60
+== 5 insecure -k (verification off)
+{"status":"ok","model_loaded":true,"model_version":"synthetic-claims-v1"} exit=0
+== 6 plain HTTP to the TLS port
+curl: (52) Empty reply from server
+ exit=52
+== 7 handshake details
+subject=CN=localhost
+issuer=CN=Lab Test CA
+Verification: OK
+Protocol: TLSv1.3
