@@ -1,0 +1,38 @@
+2026-12-09T09:19:35+00:00
+== healthy
+2026-12-09 09:19:35 INFO health=200 latency_ms=14
+2026-12-09 09:19:35 INFO readiness=200 latency_ms=2
+exit=0
+== with inference
+2026-12-09 09:19:35 INFO health=200 latency_ms=12
+2026-12-09 09:19:35 INFO readiness=200 latency_ms=2
+2026-12-09 09:19:35 INFO inference=200 latency_ms=18
+exit=0
+== stopped service x3
+2026-12-09 09:19:35 ERROR health connection_refused
+2026-12-09 09:19:35 ERROR readiness connection_refused
+2026-12-09 09:19:35 WARNING consecutive_failures=1
+exit=1
+2026-12-09 09:19:35 ERROR health connection_refused
+2026-12-09 09:19:35 ERROR readiness connection_refused
+2026-12-09 09:19:35 WARNING consecutive_failures=2
+exit=1
+2026-12-09 09:19:35 ERROR health connection_refused
+2026-12-09 09:19:35 ERROR readiness connection_refused
+2026-12-09 09:19:35 WARNING consecutive_failures=3
+2026-12-09 09:19:35 ERROR failure_threshold_reached=3 (no automatic restart performed)
+exit=2
+== recovery
+2026-12-09 09:19:40 INFO health=200 latency_ms=25
+2026-12-09 09:19:40 INFO readiness=200 latency_ms=2
+2026-12-09 09:19:40 INFO recovered: consecutive_failures reset
+exit=0
+== frozen process (timeout)
+2026-12-09 09:19:42 ERROR health timeout
+2026-12-09 09:19:44 ERROR readiness timeout
+2026-12-09 09:19:44 WARNING consecutive_failures=1
+exit=1
+2026-12-09 09:19:46 INFO health=200 latency_ms=12
+2026-12-09 09:19:46 INFO readiness=200 latency_ms=2
+2026-12-09 09:19:46 INFO recovered: consecutive_failures reset
+exit=0
