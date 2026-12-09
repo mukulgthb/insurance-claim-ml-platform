@@ -1,0 +1,15 @@
+== systemd view
+active
+== GET /health
+{"status":"healthy","service":"insurance-claims-api"} http=200
+== GET /ready
+{"status":"not_ready","model_loaded":false} http=503
+== GET /version
+{"service":"insurance-claims-api","app_version":"0.2.0","model_loaded":false,"model_version":null} http=200
+== POST /v1/predict
+{"detail":"Model unavailable"} http=503
+== journal
+Dec 09 09:13:58 ip-172-31-31-51 python[30017]: INFO:     127.0.0.1:39010 - "GET /ready HTTP/1.1" 503 Service Unavailable
+Dec 09 09:13:58 ip-172-31-31-51 python[30017]: INFO:     127.0.0.1:39024 - "POST /v1/predict HTTP/1.1" 503 Service Unavailable
+== restore
+{"status":"ready","model_loaded":true,"model_version":"synthetic-claims-v1"} ready http=200

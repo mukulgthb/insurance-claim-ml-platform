@@ -1,0 +1,15 @@
+2026-12-09T09:13:06+00:00
+== GET /health
+{"status":"healthy","service":"insurance-claims-api"} http=200
+== GET /ready
+{"status":"ready","model_loaded":true,"model_version":"synthetic-claims-v1"} http=200
+== GET /version
+{"service":"insurance-claims-api","app_version":"0.2.0","model_loaded":true,"model_version":"synthetic-claims-v1"} http=200
+== POST /v1/predict valid
+{"claim_id":"CLM-1001","model_version":"synthetic-claims-v1","requires_manual_review":false,"review_probability":0.3304143647147481} http=200
+== POST /v1/predict missing claim_id
+{"detail":[{"type":"missing","loc":["body","claim_id"],"msg":"Field required","input":{"claim_amount":25000,"policy_tenure_days":365,"previous_claims":2,"incident_delay_days":5}}]} http=422
+== POST /v2/predict valid
+{"claimId":"CLM-1001","modelVersion":"synthetic-claims-v1","requiresManualReview":false,"reviewProbability":0.3304143647147481} http=200
+== legacy /predict
+{"model_version":"synthetic-claims-v1","requires_manual_review":false,"review_probability":0.22495275931932213} http=200

@@ -26,9 +26,7 @@ def test_health(client):
 
     body = response.json()
 
-    assert body["status"] == "ok"
-    assert body["model_loaded"] is True
-    assert body["model_version"] == "synthetic-claims-v1"
+    assert body["status"] == "healthy"
 
 
 def test_valid_prediction(client):
