@@ -1,0 +1,20 @@
+[Unit]
+Description=Insurance Claims ML API (Uvicorn / FastAPI)
+After=network.target
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/home/ubuntu/insurance-claim-ml-platform
+EnvironmentFile=/etc/insurance-api/insurance-api.env
+ExecStart=/home/ubuntu/insurance-claim-ml-platform/.venv/bin/python -m uvicorn app.main:app --host ${APP_HOST} --port ${APP_PORT} --log-level ${LOG_LEVEL}
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
