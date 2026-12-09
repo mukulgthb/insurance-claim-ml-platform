@@ -1,0 +1,7 @@
+2026-12-09T09:23:24+00:00
+== legacy payload -> legacy /predict (must stay 200)
+{"model_version":"synthetic-claims-v1","requires_manual_review":false,"review_probability":0.22495275931932213} http=200
+== legacy payload -> /v1/predict (what a breaking change would do to old consumers)
+{"detail":[{"type":"missing","loc":["body","claim_id"],"msg":"Field required","input":{"claim_amount":25000,"policy_tenure_days":400,"previous_claims":1,"incident_delay_days":3}}]} http=422
+== new payload -> legacy /predict (extra field forbidden)
+{"detail":[{"type":"extra_forbidden","loc":["body","claim_id"],"msg":"Extra inputs are not permitted","input":"CLM-1"}]} http=422

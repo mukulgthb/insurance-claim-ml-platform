@@ -77,3 +77,8 @@ flowchart TB
 - The latency header does not measure client-network round-trip latency.
 - The version label is not an immutable model registry.
 - Input validation does not establish model accuracy or insurance suitability.
+
+## Week 4 additions
+Request flow: client -> (TLS termination optional) -> Uvicorn -> FastAPI routes (/predict, /v1, /v2) -> Pydantic schemas -> adapters -> ModelService -> response.
+State: app.state.model_service is a ModelService or None; /health ignores it, /ready and predict routes read it.
+Operations: systemd unit with EnvironmentFile, restart policy and start limits; monitor script reports failures without restarting.

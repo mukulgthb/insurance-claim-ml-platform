@@ -184,3 +184,13 @@ Do not load untrusted joblib artifacts.
 
 Use the recorded dependency environment for training and serving.
 Generated model artifacts are intentionally excluded from Git.
+
+## Week 4: service reliability, networking, TLS and versioned API
+- Prerequisites: Ubuntu, Python venv from requirements-lock.txt, trained artifact (python -m training.train).
+- Deployment: deployment/systemd/insurance-api.service, config in /etc/insurance-api/insurance-api.env (see .env.example); sudo systemctl daemon-reload && sudo systemctl enable --now insurance-api.
+- API: GET /health, /ready, /version; POST /predict (legacy), /v1/predict, /v2/predict. Example:
+  curl -X POST http://127.0.0.1:8000/v1/predict -H 'Content-Type: application/json' -d '{"claim_id":"CLM-1001","claim_amount":25000,"policy_tenure_days":365,"previous_claims":2,"incident_delay_days":5}'
+- Monitoring: python scripts/health_monitor.py (see docs/monitoring.md).
+- Tests: python -m pytest -v
+- Troubleshooting: docs/linux-service-management.md, docs/network-troubleshooting.md, docs/tls-and-mtls.md, docs/incidents/.
+- Known limitations: synthetic data only; API ranges wider than training ranges; lab TLS keys are never committed; case-study cells marked unverified.
