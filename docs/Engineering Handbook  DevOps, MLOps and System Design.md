@@ -26,6 +26,20 @@ This is a textbook, a decision log and a troubleshooting manual in one. It is wr
 
 A design is not finished until both lenses are satisfied: the architect can explain it, and the operator can recover it at 3 a.m.
 
+**Standing goal and how it is built**
+
+The aim is an end-to-end engineer, architect and forward-deployed engineer: design systems at high level and low level, implement them in code and configuration, isolate every component as a failure, and troubleshoot it independently. It is built in iterations and depth layers, on one growing system (the claims platform), not in one pass.
+
+| Loop step | Output |
+|---|---|
+| Design (HLD then LLD) | Component and data-flow diagrams, contracts, decision records; every HLD box has an LLD page that says what happens when it fails |
+| Build | Code, configuration and tests written section by section, with less scaffolding each round |
+| Break | A failure matrix row per component: how it fails, the caller's symptom, first layer to check, command, fix, detection and prevention |
+| Diagnose | The layered method in chapter 14, with an elimination table and a negative test |
+| Record | Decision log, incident write-up, handbook chapter, and a teach-back |
+
+Proficiency ladder, used to judge progress honestly: 1 follow, 2 reproduce from a blank file, 3 diagnose a seeded failure from symptoms, 4 design for a new requirement with trade-offs, 5 teach and defend it. Planned system stages: current VM service, containers, AKS with gateway and secrets, observability and delivery, then a capstone with a cold requirement and a seeded failure. The first concrete artifact after the current learning round is the failure matrix for the current system.
+
 **Document map**
 
 | Part | Chapters |
@@ -33,7 +47,7 @@ A design is not finished until both lenses are satisfied: the architect can expl
 | I. The journey | 1. Timeline of weeks 1 to 4, 2. The system and its layers |
 | II. Fundamentals | 3. Python and the object model, 4. ML artifact lifecycle, 5. API contracts, 6. Linux services, 7. Networking, 8. TLS and mTLS, 9. Reliability, 10. Incident method |
 | III. Design | 11. Design method, 12. Decision log, 13. Evolution path |
-| IV. Reference | 14. Troubleshooting playbooks, 15. Command cheat sheet, 16. Checklists and templates, 17. Glossary |
+| IV. Reference | 14. Troubleshooting method and playbooks, 15. Command cheat sheet, 16. Checklists and templates, 17. Glossary |
 | V. Growth | 18. Mistakes and corrected mental models, 19. Open loops, 20. Changelog |
 
 ---
@@ -516,7 +530,7 @@ A cipher suite is the agreed bundle of algorithms for the protected connection. 
 
 Other TLS 1.3 suites: `TLS_AES_128_GCM_SHA256`, `TLS_CHACHA20_POLY1305_SHA256`. In TLS 1.3, key exchange and the certificate signature algorithm are negotiated separately, through the `supported_groups` extension (for example x25519, secp256r1) and the `signature_algorithms` extension (for example `ecdsa_secp256r1_sha256`). In TLS 1.2 a suite name bundles everything, for example `ECDHE-RSA-AES256-GCM-SHA384` (key exchange, authentication, cipher, hash).
 
-The client lists suites in its preference order in the ClientHello, and the server picks one it also supports. If there is no overlap, the handshake fails before any certificate is exchanged. Inspect them with `openssl ciphers -v 'TLSv1.3'` and `openssl s_client -brief`.
+The client lists suites in its preference order in the ClientHello, and the server picks one it also supports. If there is no overlap, the handshake fails before any certificate is exchanged. Inspect them with `openssl ciphers -v -tls1_3` and `openssl s_client -brief`.
 
 ### 8.9 Ephemeral key shares and how both sides compute the same key
 
@@ -558,10 +572,10 @@ openssl genpkey -algorithm X25519 -out b.key && openssl pkey -in b.key -pubout -
 openssl pkeyutl -derive -inkey a.key -peerkey b.pub | sha256sum    # client side
 openssl pkeyutl -derive -inkey b.key -peerkey a.pub | sha256sum    # gateway side: identical
 python3 -c "p,g,a,b=23,5,6,15;A,B=pow(g,a,p),pow(g,b,p);print(A,B,pow(B,a,p),pow(A,b,p))"
-openssl ciphers -v 'TLSv1.3'
+openssl ciphers -v -tls1_3
 ```
 
-The two hashes match, and the Python line prints `8 19 2 2`.
+The two hashes match, and the Python line prints `8 19 2 2`. The `openssl ciphers -v -tls1_3` output lists each TLS 1.3 suite with `Kx=any Au=any`, which shows that key exchange and authentication are negotiated separately from the suite. (Note: `openssl ciphers -v 'TLSv1.3'` does not work, because TLS 1.3 suites are not selected through the cipher-string syntax; use `-tls1_3`.)
 
 ## 9. Reliability: health, readiness, monitoring
 
@@ -737,7 +751,108 @@ Layers: hardened base (platform and security) -> ML serving image with pinned sh
 
 # Part IV. Reference
 
-## 14. Troubleshooting playbooks
+## 14. Troubleshooting method and playbooks
+
+The method comes first, the symptom table after it. Never guess a cause. Walk the request path one layer at a time, and let each layer's command rule that layer in or out.
+
+### 14.1 Step 1: pin down the symptom
+
+Write five lines before touching anything.
+
+| Question | Why it matters |
+|---|---|
+| What exactly fails, and what is the exact error text? | The wording often names the layer |
+| Who and what is affected? | One caller, one pool, or everything |
+| Since when? | Gives the time window to compare against |
+| What changed? | Shrinks the search to the part the change touched |
+| What was the last known good state? | Everything proven good in that state is already ruled out |
+
+### 14.2 Step 2: walk the layers bottom-up
+
+Stop at the first layer that fails. Anything above it is meaningless until it passes.
+
+| Layer | Question | One command | A pass looks like | Typical failure |
+|---|---|---|---|---|
+| 1. Name | Does the name resolve to the right address? | `dig +short NAME` or `getent hosts NAME` | Expected IP | curl 6 |
+| 2. Route and reach | Can packets get there? | `ping`, or go straight to layer 3 | Reply, or TCP connects | Timeout (curl 28): DROP rule, routing |
+| 3. Port and socket | Is something listening, on the right address? | `ss -ltnp` on the target; `nc -vz HOST PORT` from the caller | Port open, bound to the expected address | curl 7: nothing listening, or bound to 127.0.0.1 only |
+| 4. TLS chain | Is the handshake valid? | `openssl s_client -connect HOST:PORT -servername NAME -CAfile root.crt` | `Verify return code: 0 (ok)` | Verify errors, see 14.3 |
+| 5. TLS name and dates | Does the name match, and is it in date? | `openssl x509 -noout -subject -dates -ext subjectAltName` | SAN contains the name used; dates valid | curl 60 with a name-mismatch message |
+| 6. HTTP | Does the application answer correctly? | `curl -sS -i URL` | Expected status and body | 404 route, 405 method, 422 schema, 5xx |
+| 7. Application and dependencies | Is it healthy inside? | Logs, `/health`, `/ready` | Ready, dependencies up | 503 when the model or a dependency is missing |
+
+Two shortcuts that separate layers quickly:
+
+- `curl -k` skips certificate verification. If a request fails normally but passes with `-k`, the network, port and application are fine, and the problem is purely the certificate.
+- `curl --resolve NAME:PORT:IP` tests a name against a chosen IP without DNS. It separates layer 1 from layers 4 and 5.
+
+### 14.3 Error signatures
+
+| Signature | Meaning | Usual cause |
+|---|---|---|
+| curl 6 | Could not resolve host | DNS entry missing or wrong |
+| curl 7 | Connection refused | Nothing listening, or bound to another address |
+| curl 28 | Timeout | Firewall DROP, routing, frozen or overloaded process |
+| curl 35 | TLS handshake failure | Protocol or cipher mismatch, or the server is not speaking TLS |
+| curl 56 | Receive failure after connect | Server rejected the client certificate, or reset the connection |
+| curl 60 | Certificate verification failed | See the openssl codes below |
+| openssl 20 | Unable to get local issuer certificate | An issuer is missing: intermediate not sent, or root not trusted |
+| openssl 21 | Unable to verify the first certificate | Same family, with only the leaf available |
+| openssl 18 or 19 | Self-signed certificate (leaf, or in chain) | Private CA root not trusted by the client |
+| openssl 10 | Certificate has expired | Dates |
+| Name mismatch text | Name used is not in the SAN list | Wrong host, or SAN missing the name or IP |
+| HTTP 502 | Gateway got a bad or no answer from the backend | Backend down, or TLS to the backend failing |
+| HTTP 504 | Gateway timed out waiting | Backend slow or unreachable |
+
+Error 20 or 21 says an issuer is missing. A name mismatch is a separate failure that can occur even with a perfect chain. Do not mix them.
+
+### 14.4 Step 3: eliminate, then hypothesise
+
+Build an evidence table before ranking causes.
+
+| Evidence | What it proves works | Rules out |
+|---|---|---|
+
+For each hypothesis write what you expect to see if it is true, and one command that shows it. A hypothesis you cannot test is not ready. Change one thing at a time. Compare working against failing wherever possible (pod A against pod B, last good state against now); a difference is a lead.
+
+### 14.5 Step 4: prove the fix from outside
+
+1. The cause is gone: the command that diagnosed it now passes.
+2. The symptom is gone: the user path works and health is green.
+3. The bad case still fails: for any trust or security fix, show that an invalid input is still rejected. A fix that turns everything green by loosening a check is a regression.
+
+Then write one preventive change: a pipeline check, a template, or a monitor.
+
+### 14.6 Step 5: record it
+
+Use the incident format in `docs/incidents`: symptom, timeline, evidence, root cause (one sentence), ruled out (with reasons), fix and proof, prevention. Writing the ruled-out line forces you to test assumptions.
+
+### 14.7 Worked example: gateway backend unhealthy after HTTP to HTTPS (training scenario)
+
+Symptom: the gateway backend pool turns unhealthy and users get 502 after the Backend HTTP Setting changes from HTTP on 8000 to HTTPS on 8443. Last known good: HTTP on 8000.
+
+| Evidence | What it proves works | Rules out |
+|---|---|---|
+| `curl -k` returns 200 directly on the backend IP and port | Network, port, socket binding, application, and the pod speaks TLS | "Traffic never reaches the pod", socket binding |
+| `curl --resolve` reached the certificate step before failing | Name resolution is not involved | Adding or changing a DNS entry |
+| SAN contains the host name used; Host override is the same name | Name matches | Reissuing the certificate with the FQDN |
+| Dates valid | Not expiry | Expired certificate |
+| The root uploaded to the gateway is the same file used in the curl test | The trust anchor is the one named by the CA team | A missing or wrong root |
+| `s_client` shows one certificate (depth 0), errors 20 then 21 | The failure starts at layer 4 | Not applicable: this is the lead |
+
+Root cause: the pod sends only the leaf. The issuer is an intermediate, so a client holding only the correct root cannot build the path from leaf to root. Confirm with `openssl verify -CAfile root.crt server.crt` (error 20), then add `-untrusted intermediate.crt` (OK). Fix: the pod owner builds the leaf followed by the intermediate and mounts it as the pod's certificate file; the CA team only supplies the intermediate. Proof: `s_client` shows two certificates and return code 0, curl with the root returns 200, backend health turns healthy. Prevention: a post-deploy chain check that fails the release unless the served chain verifies against the root. Microsoft's [end-to-end TLS page](https://learn.microsoft.com/en-us/azure/application-gateway/ssl-overview) recommends backend certificates that include the root and intermediates.
+
+### 14.8 Habits that fail
+
+| Habit | Why it fails | Replace with |
+|---|---|---|
+| Starting with the most familiar cause | You fix the wrong thing | Walk the layers |
+| Changing several things at once | You cannot tell what worked | One change, then re-test |
+| Reading only the top-level message | The detail is one layer down | `s_client`, logs, probe detail |
+| Declaring a fix without a negative test | You may have disabled a check | Prove the bad case still fails |
+| Trusting "it should work" | Configuration is not evidence | Run the command |
+
+### 14.9 Quick symptom table
 
 Start by naming the layer. Then use the first command in the row.
 
@@ -895,6 +1010,7 @@ The most valuable section. Add to it every time something surprises you.
 | W4 | `git commit --amend` after push caused divergence | Amend is always safe | Never rewrite pushed history; make a new commit |
 | W4 | Built a bundle as root, intermediate, leaf | One bundle order fits every use | A server-presented chain is leaf first; a trust bundle's order does not matter. Ask what the file is for |
 | W4 | Believed the root in the system store would fix a leaf-only server | Root trust alone completes any chain | The leaf was signed by the intermediate; the server must send the intermediate (or the client must hold it) |
+| W4 | Diagnosed a gateway backend failure by guessing DNS and the certificate name | The familiar cause is the likely cause | Eliminate layer by layer; `curl -k` passing and `--resolve` reaching the certificate step ruled out network, DNS and app, leaving the missing intermediate |
 | W4 | Pasted URLs became markdown links | Terminal copy equals plain text | Check for `](http` in files after pasting |
 | W4 | Incident block not run, files missing | "I pasted it" equals "it ran" | Verify with `ls` and `git ls-files` before claiming |
 
@@ -920,6 +1036,8 @@ The most valuable section. Add to it every time something surprises you.
 
 | Date | Change |
 |---|---|
+| 2026-12-12 | Added the standing goal and build loop to chapter 0 |
+| 2026-12-12 | Rewrote chapter 14 as a troubleshooting method (symptom, layer walk, signatures, elimination table, fix proof, record) with a worked gateway example; one new mistakes row |
 | 2026-12-12 | Added section 8.7 to 8.9: gateway handshake walkthrough, bundle order, cipher suites, ephemeral key shares, key derivation, EncryptedExtensions; two new mistakes rows |
 | 2026-12-09 | Document created. Consolidated Weeks 1 to 4: system and layer model, Python object model, ML lifecycle, API contracts, systemd, networking, TLS and mTLS, reliability, incident method, design method, decision log, evolution path, playbooks, mistakes log |
 
