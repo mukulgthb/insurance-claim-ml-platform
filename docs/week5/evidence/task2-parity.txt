@@ -1,0 +1,12 @@
+--- systemd 8000 /predict
+{"model_version":"synthetic-claims-v1","requires_manual_review":false,"review_probability":0.3304143647147481}
+HTTP=200
+--- container 18080 /predict
+{"model_version":"synthetic-claims-v1","requires_manual_review":false,"review_probability":0.3304143647147481}
+HTTP=200
+--- systemd 8000 /v1/predict
+{"claim_id":"CLM-1001","model_version":"synthetic-claims-v1","requires_manual_review":false,"review_probability":0.3304143647147481}
+HTTP=200
+--- container 18080 /v1/predict
+{"claim_id":"CLM-1001","model_version":"synthetic-claims-v1","requires_manual_review":false,"review_probability":0.3304143647147481}
+HTTP=200
