@@ -1,0 +1,10 @@
+Mon Dec 21 09:42:53 UTC 2026
+7.0.0-1021-aws
+Ubuntu 26.04.1 LTS
+               total        used        free      shared  buff/cache   available
+Mem:           908Mi       462Mi        96Mi       2.7Mi       461Mi       445Mi
+Swap:          2.0Gi        52Mi       1.9Gi
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root        14G  5.9G  7.6G  44% /
+NAME      TYPE SIZE  USED PRIO
+/swapfile file   2G 52.3M   -1

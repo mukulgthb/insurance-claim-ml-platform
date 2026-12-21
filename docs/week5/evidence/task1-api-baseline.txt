@@ -1,0 +1,16 @@
+--- /health
+{"status":"healthy","service":"insurance-claims-api"}
+HTTP=200
+--- /ready
+{"status":"ready","model_loaded":true,"model_version":"synthetic-claims-v1"}
+HTTP=200
+--- /version
+{"service":"insurance-claims-api","app_version":"0.2.0","model_loaded":true,"model_version":"synthetic-claims-v1"}
+HTTP=200
+--- /predict
+{"detail":[{"type":"missing","loc":["body","incident_delay_days"],"msg":"Field required","input":{"claim_amount":25000,"policy_tenure_days":365,"previous_claims":2,"days_to_report":5}},{"type":"extra_forbidden","loc":["body","days_to_report"],"msg":"Extra inputs are not permitted","input":5}]}
+HTTP=422
+--- /v1/predict
+{"detail":[{"type":"missing","loc":["body","incident_delay_days"],"msg":"Field required","input":{"claim_id":"CLM-1001","claim_amount":25000,"policy_tenure_days":365,"previous_claims":2,"days_to_report":5}},{"type":"extra_forbidden","loc":["body","days_to_report"],"msg":"Extra inputs are not permitted","input":5}]}
+HTTP=422
+77deae2ccf33ca8a6e04a49c9f6ba87ac569ce552f4bf1e358bdfdc303f74a31  artifacts/model.joblib
