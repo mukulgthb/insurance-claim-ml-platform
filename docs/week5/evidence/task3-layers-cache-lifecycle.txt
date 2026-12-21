@@ -1,0 +1,60 @@
+## layer count
+9
+## history
+SIZE      CREATED BY
+0B        CMD ["python" "-m" "uvicorn" "app.main:app" …
+0B        EXPOSE [8000/tcp]
+20.5kB    COPY artifacts ./artifacts # buildkit
+32.8kB    COPY app ./app # buildkit
+398MB     RUN /bin/sh -c pip install --no-cache-dir -r…
+12.3kB    COPY requirements-lock.txt . # buildkit
+4.1kB     WORKDIR /srv
+0B        ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFER…
+0B        CMD ["python3"]
+16.4kB    RUN /bin/sh -c set -eux;  for src in idle3 p…
+43MB      RUN /bin/sh -c set -eux;   savedAptMark="$(a…
+0B        ENV PYTHON_SHA256=700b6544c39dab58dcde2d9358…
+0B        ENV PYTHON_VERSION=3.14.11
+4.79MB    RUN /bin/sh -c set -eux;  apt-get update;  a…
+0B        ENV LANG=C.UTF-8
+0B        ENV PATH=/usr/local/bin:/usr/local/sbin:/usr…
+88MB      # debian.sh --arch 'amd64' out/ 'trixie' '@1…
+## overlay mount of api-t2
+575 477 0:58 / / rw
+relatime - overlay overlay rw
+lowerdir=snapshots/48/fs:snapshots/37/fs:snapshots/36/fs:snapshots/35/fs:snapshots/34/fs:snapshots/33/fs:snapshots/16/fs:snapshots/15/fs:snapshots/14/fs:snapshots/13/fs
+upperdir=snapshots/49/fs
+workdir=snapshots/49/work
+nouserxattr
+## docker diff api-t2
+C /tmp
+A /tmp/proof.txt
+## rebuild with no changes
+#1 [internal] load build definition from Dockerfile
+#1 DONE 0.0s
+#2 [internal] load metadata for docker.io/library/python:3.14-slim
+#2 DONE 0.0s
+#3 [internal] load .dockerignore
+#3 DONE 0.0s
+#4 [internal] load build context
+#4 DONE 0.0s
+#5 [1/6] FROM docker.io/library/python:3.14-slim@sha256:f184ac0582d6fbb935f7398493e0e2dc0a378afb0ee0ce9fe9cf42529e419f76
+#5 DONE 0.0s
+#6 [2/6] WORKDIR /srv
+#6 CACHED
+#7 [3/6] COPY requirements-lock.txt .
+#7 CACHED
+#8 [4/6] RUN pip install --no-cache-dir -r requirements-lock.txt
+#8 CACHED
+#9 [5/6] COPY app ./app
+#9 CACHED
+#10 [6/6] COPY artifacts ./artifacts
+#10 CACHED
+#11 DONE 0.1s
+## lifecycle: stop timing for a PID 1 that ignores SIGTERM
+life
+
+real	0m10.184s
+user	0m0.001s
+sys	0m0.007s
+Status=exited ExitCode=137
