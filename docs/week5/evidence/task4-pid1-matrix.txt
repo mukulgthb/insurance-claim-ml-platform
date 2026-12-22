@@ -1,0 +1,33 @@
+Tue Dec 22 12:06:54 UTC 2026
+=== exec-form  (image=insurance-api:v1-week5 extra='' cmd='')
+PID 1 cmdline : python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --log-level info 
+process count : 1
+PID 1 SigCgt  : 0x100004002 | SIGTERM caught: True
+stop seconds  : 0.93
+exit code     : 0
+shutdown lines: 1  (1 means the app ran its shutdown hook)
+
+=== shell-form  (image=insurance-api:shell-form extra='' cmd='')
+PID 1 cmdline : /bin/sh -c python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --log-level info 
+process count : 2
+PID 1 SigCgt  : 0x10002 | SIGTERM caught: False
+stop seconds  : 10.22
+exit code     : 137
+shutdown lines: 0  (1 means the app ran its shutdown hook)
+
+=== shell-exec  (image=insurance-api:shell-form extra='' cmd='/bin/sh -c exec python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --log-level info')
+PID 1 cmdline : python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --log-level info 
+process count : 1
+PID 1 SigCgt  : 0x100004002 | SIGTERM caught: True
+stop seconds  : 0.73
+exit code     : 0
+shutdown lines: 1  (1 means the app ran its shutdown hook)
+
+=== shell-init  (image=insurance-api:shell-form extra='--init' cmd='')
+PID 1 cmdline : /sbin/docker-init -- /bin/sh -c python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --log-level info 
+process count : 3
+PID 1 SigCgt  : 0x0 | SIGTERM caught: False
+stop seconds  : 0.18
+exit code     : 143
+shutdown lines: 0  (1 means the app ran its shutdown hook)
+
