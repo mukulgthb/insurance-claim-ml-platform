@@ -69,7 +69,7 @@ To list its packages use `pip --python /opt/venv/bin/python list`.
 - Sizes: package layer 398 MB to 377 MB, image 691 MB to 665 MB on disk, 158 MB to 152 MB content (about 3.8%).
   My estimate before building was about 16 MB, and the measured saving was larger.
   The four scientific packages are 93% of the runtime set, so a larger saving would need a design change.
-- One stop measured 3.8 s with exit code 0, where earlier stops took 0.83 to 0.86 s. The repeated measurement is in `evidence/task6-stop-timing.txt`.
+- Stop time: one measurement showed 3.8 s with exit code 0. Six repeated runs took 0.82 to 0.85 s for the single-stage image and 0.71 to 0.78 s for the multi-stage image (`evidence/task6-stop-timing.txt`). The 3.8 s was not reproduced and its cause is not established; the host was using swap at the time.
 - Break test: removing scipy or threadpoolctl stops the model from loading, and removing uvicorn stops the service from starting.
 
 ## 6. Known limits and open items
