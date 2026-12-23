@@ -1,0 +1,6 @@
+insurance-api:v1-week5 run 1 stop seconds: 0.85
+insurance-api:v1-week5 run 2 stop seconds: 0.82
+insurance-api:v1-week5 run 3 stop seconds: 0.82
+insurance-api:t6-multistage run 1 stop seconds: 0.76
+insurance-api:t6-multistage run 2 stop seconds: 0.78
+insurance-api:t6-multistage run 3 stop seconds: 0.71

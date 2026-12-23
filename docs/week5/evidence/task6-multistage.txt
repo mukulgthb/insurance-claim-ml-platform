@@ -1,0 +1,44 @@
+## image sizes
+WARNING: This output is designed for human readability. For machine-readable output, please use --format.
+IMAGE                         ID             DISK USAGE   CONTENT SIZE   EXTRA
+insurance-api:shell-form      fc3e4ce8e939        691MB          158MB        
+insurance-api:t6-multistage   32eb433f6d57        665MB          152MB        
+insurance-api:v1-week5        1c0b44c75f4c        691MB          158MB   U    
+## history of the multi-stage image
+SIZE      CREATED BY
+0B        CMD ["python" "-m" "uvicorn" "app.main:app" …
+0B        EXPOSE [8000/tcp]
+20.5kB    COPY artifacts ./artifacts # buildkit
+32.8kB    COPY app ./app # buildkit
+377MB     COPY /opt/venv /opt/venv # buildkit
+4.1kB     WORKDIR /srv
+0B        ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFER…
+0B        CMD ["python3"]
+16.4kB    RUN /bin/sh -c set -eux;  for src in idle3 p…
+43MB      RUN /bin/sh -c set -eux;   savedAptMark="$(a…
+0B        ENV PYTHON_SHA256=700b6544c39dab58dcde2d9358…
+0B        ENV PYTHON_VERSION=3.14.11
+4.79MB    RUN /bin/sh -c set -eux;  apt-get update;  a…
+0B        ENV LANG=C.UTF-8
+0B        ENV PATH=/usr/local/bin:/usr/local/sbin:/usr…
+88MB      # debian.sh --arch 'amd64' out/ 'trixie' '@1…
+## ready and version
+{"status":"ready","model_loaded":true,"model_version":"synthetic-claims-v1"} HTTP=200
+{"service":"insurance-claims-api","app_version":"0.2.0","model_loaded":true,"model_version":"synthetic-claims-v1"} HTTP=200
+## predictions (baseline 0.3304143647147481)
+{"model_version":"synthetic-claims-v1","requires_manual_review":false,"review_probability":0.3304143647147481} HTTP=200
+{"claim_id":"CLM-1001","model_version":"synthetic-claims-v1","requires_manual_review":false,"review_probability":0.3304143647147481} HTTP=200
+## model checksum in the image
+77deae2ccf33ca8a6e04a49c9f6ba87ac569ce552f4bf1e358bdfdc303f74a31  /srv/artifacts/model.joblib
+## packages in the venv
+24
+## test tools must be absent
+ModuleNotFoundError: No module named 'pytest'
+## runtime imports must work
+imports ok
+## PID 1 and user
+python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --log-level info 
+uid=0(root) gid=0(root) groups=0(root)
+## stop behaviour
+stop seconds: 3.8
+ExitCode=0
