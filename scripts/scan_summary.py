@@ -1,7 +1,8 @@
 """Summarise Trivy JSON reports: counts by type, severity and fix availability."""
 import json, collections
 
-for name in ("base", "lab", "claims"):
+import sys
+for name in (sys.argv[1:] or ("base", "lab", "claims")):
     d = json.load(open(f"docs/week5/security/scans/{name}.trivy.json"))
     c = collections.Counter()
     fixable = []
