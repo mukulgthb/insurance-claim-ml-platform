@@ -17,11 +17,13 @@ The API is unauthenticated and must remain bound to localhost.
 
 ## Tested Environment
 
-- Windows with Git Bash
-- Python 3.14.5
+- Ubuntu on AWS EC2, driven from bash
+- Python 3.14.11 inside the container image, Python 3.14.5 in the local venv
+- Base image python:3.14-slim, pinned by digest
 - Resolved package versions: requirements-lock.txt
 
-Other operating systems and Python versions have not been validated.
+The container workflow is validated on linux/amd64. The earlier Windows Git Bash
+instructions no longer describe how this repository is built or run.
 
 ## Repository Structure
 
@@ -34,13 +36,13 @@ docs/evidence/  Execution output, requests, responses, and images
 tests/          Automated API tests
 ```
 
-## Setup — Windows Git Bash
+## Setup — Linux
 
 From the repository root:
 
 ```bash
 python -m venv .venv
-source .venv/Scripts/activate
+source .venv/bin/activate
 
 python -m pip install --only-binary=:all: -r requirements-lock.txt
 python -m pip check
@@ -83,13 +85,43 @@ It does not train or reload the artifact on each request.
 
 If the artifact is missing, startup fails. Run training to create it.
 
+## Build the container image
+
+The model artifact is excluded from Git, so a fresh clone has no model. Train it first
+(python -m training.train) or copy a trusted model.joblib into artifacts/, then verify it:
+
+```bash
+sha256sum artifacts/model.joblib
+```
+
+The trusted synthetic model hashes to
+77deae2ccf33ca8a6e04a49c9f6ba87ac569ce552f4bf1e358bdfdc303f74a31
+
+Build the shared runtime base once, then the service image on top of it:
+
+```bash
+sudo docker build -f docker/base/Dockerfile -t python-runtime-base:1.0.0 .
+sudo docker build --build-arg GOLDEN_BASE=python-runtime-base:1.0.0 -t insurance-api:task1-candidate .
+```
+
+If the user is not in the docker group, prefix both with sudo.
+
+Confirm the baked artifact is the trusted one:
+
+```bash
+sudo docker run --rm insurance-api:task1-candidate sha256sum /srv/artifacts/model.joblib
+```
+
+The value must match the checksum above. The container carries its own copy, so this
+reads the image rather than the working tree.
+
 ## Interactive Documentation
 
 Open http://127.0.0.1:8000/docs while the server is running.
 
 ## Example Requests
 
-Run these from another Git Bash terminal.
+Run these from another terminal.
 
 ### Health
 
