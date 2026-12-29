@@ -1,0 +1,113 @@
+Task 1 bullet 3: SBOM comparison, vulnerability ownership and patch verification
+
+All commands run from ~/insurance-claim-ml-platform.
+
+## Baseline and candidate SBOMs compared
+
+$ python3 ~/insurance-claim-ml-platform/scripts/sbom_compare.py ~/insurance-claim-ml-platform/docs/week5/security/sbom/claims.cdx.json ~/insurance-claim-ml-platform/docs/week6/evidence/sbom-candidate.cdx.json
+baseline  /home/ubuntu/insurance-claim-ml-platform/docs/week5/security/sbom/claims.cdx.json: 113 packages
+candidate /home/ubuntu/insurance-claim-ml-platform/docs/week6/evidence/sbom-candidate.cdx.json: 113 packages
+inherited=112 added=0 removed=0 changed=1
+  changed  pypi/opentelemetry-api  1.45.1 -> 1.45.2
+
+One package changed, none added, none removed. The only dependency difference
+between the Week 5 image and this release candidate is the intended patch, and
+the direction matches the FixedVersion recorded in the Week 5 Trivy finding.
+
+## SBOM provenance
+
+generated with: sudo env TMPDIR=/home/ubuntu syft insurance-api:task1-candidate
+parsed image:   sha256:ef2567d85b7317d678702ebc7ba9718ad5dfe4931b94a57b8fed7e4569671ceb
+catalogued:     119 packages, of which 113 carry a purl
+
+The six components without a purl are the Simple Launcher binary and its
+duplicates, so they cannot appear in a purl-keyed comparison.
+
+## Candidate scanned with Trivy
+
+$ sudo env TMPDIR=/home/ubuntu trivy image --format json --output docs/week6/evidence/trivy-candidate.json insurance-api:task1-candidate
+[vulndb] Downloading artifact ... repo="mirror.gcr.io/aquasec/trivy-db:2"
+149.44 MiB / 149.44 MiB 100.00%
+[vulndb] Artifact successfully downloaded
+WARN  Third-party SBOM may lead to inaccurate vulnerability detection
+Detected OS  family="debian" version="13.8"
+[debian] Detecting vulnerabilities...  os_version="13" pkg_num=87
+Number of language-specific files  num=1
+[python-pkg] Detecting vulnerabilities...
+
+The third-party SBOM warning appears for the candidate but not for the base
+image, so the SBOM document it detects is inside what the candidate adds. Not
+yet explained.
+
+## Candidate vulnerability counts
+
+candidate total 238
+   53 ('debian', 'HIGH')
+   71 ('debian', 'LOW')
+   80 ('debian', 'MEDIUM')
+   31 ('debian', 'UNKNOWN')
+   1 ('python-pkg', 'HIGH')
+   1 ('python-pkg', 'LOW')
+   1 ('python-pkg', 'MEDIUM')
+opentelemetry: none
+
+No opentelemetry-api finding remains. Together with the SBOM showing version
+1.45.2 present, this verifies the existing dependency patch: the patched
+version is installed and the CVE it addressed is no longer reported.
+
+## Base image scanned under the same database
+
+$ sudo env TMPDIR=/home/ubuntu trivy image --format json --output docs/week6/evidence/trivy-base.json python-runtime-base:1.0.0
+[vuln] Vulnerability scanning is enabled
+Detected OS  family="debian" version="13.8"
+[debian] Detecting vulnerabilities...  os_version="13" pkg_num=87
+Number of language-specific files  num=1
+[python-pkg] Detecting vulnerabilities...
+
+## Base versus application vulnerability ownership
+
+Comparison of trivy-candidate.json against trivy-base.json, keyed on
+vulnerability, package and package type:
+
+candidate 238 base 238
+new 0 []
+gone 0 []
+re-rated 0 []
+
+The release candidate's vulnerability set is identical to the golden base's,
+so every finding is inherited and none is application-owned:
+
+- base-owned: 238. These sit in packages the base image inherits from its
+  parent image, including Python packages it ships. Fixing any of them means
+  rebuilding python-runtime-base and then rebuilding every derivative.
+- application-owned: 0. Nothing in requirements-runtime.txt introduces a
+  finding that the base does not already have.
+
+Ownership is decided by comparison, not by package type. The three python-pkg
+findings are base-owned because the base image reports the same three; they
+are inherited from the parent image rather than declared by the application.
+
+## Database version caveat
+
+The Week 5 Trivy reports were produced with an older vulnerability database, so
+their totals are not numerically comparable with today's. Comparing the
+candidate against the Week 5 base report gives 238 against 236 with 14 and 12
+entries on each side, but most of those pairs are one CVE carrying a different
+severity:
+
+  + ('CVE-2026-120664', 'libssl3t64', 'debian', 'LOW')
+  - ('CVE-2026-120664', 'libssl3t64', 'debian', 'MEDIUM')
+  + ('CVE-2026-156327', 'libsqlite3-0', 'debian', 'MEDIUM')
+  - ('CVE-2026-156327', 'libsqlite3-0', 'debian', 'UNKNOWN')
+
+Those are re-ratings delivered by the database update rather than changes to
+the image. Ownership is therefore established against a base image scanned
+under the same database, not against the Week 5 reports.
+
+## Conclusion
+
+The candidate carries the intended dependency patch and nothing else: one
+package changed from the Week 5 baseline, with no additions or removals, and
+the patched dependency reports no vulnerabilities. Its 238 findings are all
+inherited from the golden base image, leaving zero application-owned findings
+in this release.
