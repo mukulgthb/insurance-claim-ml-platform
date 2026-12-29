@@ -1,0 +1,10 @@
+{
+  "claimId": "CLM-2002",
+  "claimDetails": {
+    "amount": 25000,
+    "policyTenureDays": 365,
+    "previousClaims": 2,
+    "incidentDelayDays": 5,
+    "currency": "EUR"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "claimId": "CLM-2003",
+  "claimDetails": {
+    "policyTenureDays": 365,
+    "previousClaims": 2,
+    "incidentDelayDays": 5
+  }
+}

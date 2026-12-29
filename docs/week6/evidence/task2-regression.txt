@@ -1,0 +1,67 @@
+Task 2: candidate container regression tests
+
+All commands run from ~/insurance-claim-ml-platform. The image under test is
+insurance-api:task1-candidate unless stated otherwise.
+
+## Synthetic fixtures
+
+Six fixtures under tests/fixtures. Each invalid one breaks a single constraint
+from app/schemas.py, so a rejection identifies which rule fired.
+
+$ python3 fixture writer
+v1_invalid_amount_zero.json      131 bytes
+v1_invalid_claim_id.json         135 bytes
+v1_valid.json                    135 bytes
+v2_invalid_extra_field.json      178 bytes
+v2_invalid_missing_field.json    134 bytes
+v2_valid.json                    155 bytes
+
+## External HTTP checks against the running image
+
+$ sudo docker run -d --name w6-ext -p 8100:8000 insurance-api:task1-candidate
+fcdbdad665ee09074a05ed684d539492497033e81c678d06a8e35946d28e8d67
+
+$ curl -s -w '\nstatus=%{http_code}\n' http://localhost:8100/ready
+{"status":"ready","model_loaded":true,"model_version":"synthetic-claims-v1"}
+status=200
+
+$ curl -s -w '\nstatus=%{http_code}\n' -H 'Content-Type: application/json' -d @tests/fixtures/v1_valid.json http://localhost:8100/v1/predict
+{"claim_id":"CLM-1001","model_version":"synthetic-claims-v1","requires_manual_review":false,"review_probability":0.3304143647147481}
+status=200
+
+$ for f in tests/fixtures/v1_invalid_*.json tests/fixtures/v2_invalid_*.json; do ep=$(basename "$f" | cut -d_ -f1); printf '%-32s ' "$(basename "$f")"; curl -s -o /dev/null -w '%{http_code}\n' -H 'Content-Type: application/json' -d @"$f" "http://localhost:8100/$ep/predict"; done
+v1_invalid_amount_zero.json      422
+v1_invalid_claim_id.json         422
+v2_invalid_extra_field.json      422
+v2_invalid_missing_field.json    422
+
+Pydantic validates during request parsing and FastAPI maps the failure to 422,
+so the request handler is never reached.
+
+$ curl -s -w '\nstatus=%{http_code}\n' -H 'Content-Type: application/json' -d @tests/fixtures/v2_valid.json http://localhost:8100/v2/predict
+{"claimId":"CLM-2001","modelVersion":"synthetic-claims-v1","requiresManualReview":false,"reviewProbability":0.3304143647147481}
+status=200
+
+The V2 probability equals the V1 probability for identical numeric inputs, so
+the nested contract maps onto the model feature order correctly. Both contracts
+echo the caller's claim identifier, as claim_id and claimId respectively.
+
+## Missing model behaviour
+
+$ sudo docker run -d --name w6-nomodel -p 8200:8000 --mount type=tmpfs,destination=/srv/artifacts insurance-api:task1-candidate
+05e2bd80384f622f84464270f3b0a630be0f36a6a0273d7f012a990a86803624
+
+An empty tmpfs over /srv/artifacts shadows the model baked into the image, so
+the artifact is the only thing missing.
+
+$ for ep in health ready; do printf '%-7s ' "$ep"; curl -s -w ' status=%{http_code}\n' http://localhost:8200/$ep; done
+health  {"status":"healthy","service":"insurance-claims-api"} status=200
+ready   {"status":"not_ready","model_loaded":false} status=503
+
+$ curl -s -w '\nstatus=%{http_code}\n' -H 'Content-Type: application/json' -d @tests/fixtures/v1_valid.json http://localhost:8200/v1/predict
+{"detail":"Model unavailable"}
+status=503
+
+Liveness stays 200, so an orchestrator would not restart a container whose only
+problem is a missing artifact, while readiness withdraws it from traffic.
+Predictions return 503 with a reason rather than a 500 or a fabricated score.

@@ -1,0 +1,7 @@
+{
+  "claim_id": "CLM-1001",
+  "claim_amount": 25000,
+  "policy_tenure_days": 365,
+  "previous_claims": 2,
+  "incident_delay_days": 5
+}
