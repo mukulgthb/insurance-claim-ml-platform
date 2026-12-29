@@ -1,0 +1,84 @@
+# Task 1: golden base, trusted artifact, candidate build
+
+Date: 2026-12-29
+Host: ip-172-31-31-51, user ubuntu. The user is not in the docker group, so every
+docker command runs under sudo.
+
+## trusted artifact retrieved into the clean clone
+
+Clone: ~/cleanroom, branch week6-release-engineering. Its artifacts/ directory holds
+only .gitkeep, because .gitignore excludes artifacts/* and the model was never
+committed. The artifact cannot come from Git, so it is copied in from the working
+repo and verified at the destination.
+
+cp ~/insurance-claim-ml-platform/artifacts/model.joblib ~/cleanroom/artifacts/
+(no output, exit 0)
+
+sha256sum ~/cleanroom/artifacts/model.joblib
+77deae2ccf33ca8a6e04a49c9f6ba87ac569ce552f4bf1e358bdfdc303f74a31  /home/ubuntu/cleanroom/artifacts/model.joblib
+
+Matches the checksum recorded in Week 5, so the artifact in the build context is
+the trusted one.
+
+## golden base built
+
+sudo docker build -f ~/cleanroom/docker/base/Dockerfile -t python-runtime-base:1.0.0 ~/cleanroom
+
+excerpt of build output:
+ => CACHED [1/3] FROM docker.io/library/python:3.14-slim@sha256:6d1ef73b...084d0
+ => [2/3] RUN groupadd --system --gid 10001 app && useradd --system --uid 10001 ...
+ => [3/3] WORKDIR /srv
+ => exporting config sha256:a4eefbc54831cb5fbc555af340b0b8a90f3ab83db762196a7dbb3555f6888d78
+ => exporting manifest sha256:fecf47e03de78acb7faf9e23a54eb0e75d5244f68d300486ba289611efde9f78
+ => exporting attestation manifest sha256:2c648f50c7f43016a728c1afbf4f401821e14e73c25d09e108244a7e19d0b4b6
+ => exporting manifest list sha256:5403639f260f2336a7b8342823a3ae58d99929c0e059ac25fa63e87e8669d828
+ => naming to docker.io/library/python-runtime-base:1.0.0
+
+The base installs no pip packages and runs as uid 10001. Its inherited command is
+python3, confirmed with:
+sudo docker image inspect python-runtime-base:1.0.0 --format '{{json .Config.Cmd}}'
+["python3"]
+
+## candidate built against that base
+
+sudo docker build --build-arg GOLDEN_BASE=python-runtime-base:1.0.0 -f ~/cleanroom/Dockerfile -t insurance-api:task1-candidate ~/cleanroom
+
+excerpt of build output:
+ => transferring context: 12.11kB
+ => CACHED [builder 2/4] RUN python -m venv --without-pip /opt/venv
+ => CACHED [builder 3/4] COPY requirements-runtime.txt .
+ => CACHED [builder 4/4] RUN pip --python /opt/venv/bin/python install -r requirements-runtime.txt
+ => [stage-1 1/4] FROM docker.io/library/python-runtime-base:1.0.0@sha256:5403639f...69d828
+ => [stage-1 2/4] COPY --from=builder /opt/venv /opt/venv   9.9s
+ => [stage-1 3/4] COPY app ./app                           0.2s
+ => [stage-1 4/4] COPY artifacts ./artifacts               0.0s
+ => exporting manifest sha256:a4671cdda372a622717d2321dc036129ae73709798728c25acff3b348bcb32d1
+ => exporting config sha256:ef2567d85b7317d678702ebc7ba9718ad5dfe4931b94a57b8fed7e4569671ceb
+ => exporting attestation manifest sha256:062b8622e551eee2cc12b6a7cc13a1234c3bc96b188ce76231e30054341183fc
+ => exporting manifest list sha256:853fa02575f20755897c41813843f91382d31354569c3b1be7dd994dcf967f5d
+
+The second stage resolved the base by tag and recorded it by digest, so the
+candidate is pinned to the exact golden base bytes. The pip step came back CACHED
+because requirements-runtime.txt and the base digest were unchanged since Week 5.
+
+## layers and documents in the candidate
+
+manifest sha256:a4671cdd... lists 9 layers: 6 inherited from the golden base, then
+COPY venv (108.6 MB compressed), COPY app (2,988 B), COPY artifacts (1,486 B).
+manifest.json from docker save lists the same 9 layer digests, with config
+ef2567d8, in the same order.
+
+## model checksum measured inside the built image
+
+sudo docker run --rm insurance-api:task1-candidate sha256sum /srv/artifacts/model.joblib
+77deae2ccf33ca8a6e04a49c9f6ba87ac569ce552f4bf1e358bdfdc303f74a31  /srv/artifacts/model.joblib
+
+No volume is mounted, so this reads the copy baked into the image at the path
+app/model.py resolves. The value matches both the source file and the Week 5 record.
+
+## conclusion
+
+The trusted artifact is carried from the clean clone into the image unchanged,
+verified by checksum at the source and again at runtime inside the container.
+The candidate image is built from the golden base by digest, not by an unpinned
+tag, and the model file the service loads is provably the approved one.
