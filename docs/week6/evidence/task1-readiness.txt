@@ -1,0 +1,60 @@
+Task 1, bullet 1 - readiness gate
+Date: 2026-12-29
+Host: ubuntu@ip-172-31-31-51
+Image: insurance-api:t10-patched
+Script: scripts/run_hardened.sh
+
+A. Defect before the change (the script polled /health only)
+
+Container with the model hidden by a bind mount:
+  sudo docker run -d --name claims-nomodel -p 127.0.0.1:8100:8000 \
+    -v /tmp/empty-artifacts:/srv/artifacts:ro insurance-api:t10-patched
+Observed:
+  /health     200
+  /ready      503
+  /v1/predict 405 (GET not allowed on this route)
+Same container, tested with the loop's own predicate:
+  if curl -sf http://localhost:8100/health >/dev/null; then echo "gate would PASS this container"; fi
+  output: gate would PASS this container
+Meaning: the old gate returned success for a container that could not serve a prediction.
+
+B. After the change: failure case, missing model must fail
+
+  sudo env READY_TIMEOUT=10 NAME=claims-gate-test \
+    DOCKER_ARGS="-v /tmp/empty-artifacts:/srv/artifacts:ro" \
+    bash scripts/run_hardened.sh insurance-api:t10-patched 8200
+Observed:
+  not ready within 10s (last /ready status 503)
+  INFO:claims-api:Loading model artifact
+  ERROR:claims-api:Model unavailable: Model artifact not found: /srv/artifacts/model.joblib. Run: python -m training.train
+  INFO:     Application startup complete.
+  seven GET /ready 503 responses inside the 10 s window
+  exit code: 1
+
+C. After the change: success case, model present must pass
+
+  sudo env READY_TIMEOUT=30 NAME=claims-gate-ok \
+    bash scripts/run_hardened.sh insurance-api:t10-patched 8300
+Observed:
+  ready on 127.0.0.1:8300 (status 200)
+  This line is printed only on the branch that exits 0.
+
+D. Proof that the image contains the model and the mount hid it
+
+  sudo docker run --rm --entrypoint sh insurance-api:t10-patched -c 'ls -l /srv/artifacts'
+  -rw-rw-r-- 1 root root  552 Dec  6 12:19 metadata.json
+  -rw-rw-r-- 1 root root 2275 Dec  6 12:19 model.joblib
+  sudo docker exec claims-gate-test ls -l /srv/artifacts
+  total 0
+
+E. Conclusion
+
+  /health returns 200 for a container with no model; /ready returns 503.
+  The gate now polls /ready with a wall-clock deadline and per-attempt
+  timeouts, fails fast if the container exits, and exits non-zero when
+  the deadline passes.
+  The missing model was caused by a bind mount shadowing /srv/artifacts,
+  not by a missing file in the image.
+
+Test containers claims-nomodel, claims-gate-test and claims-gate-ok were
+removed after the test.
