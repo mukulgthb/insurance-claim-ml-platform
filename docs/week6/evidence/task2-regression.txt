@@ -65,3 +65,79 @@ status=503
 Liveness stays 200, so an orchestrator would not restart a container whose only
 problem is a missing artifact, while readiness withdraws it from traffic.
 Predictions return 503 with a reason rather than a 500 or a fabricated score.
+
+## Original and candidate compared with the same artifact
+
+The baseline is insurance-api:t10-patched, the surviving Week 5 image and the
+one the host currently runs. Both images carry the same model artifact, so any
+difference in response comes from the serving container, not from the model.
+
+  insurance-api:t10-patched       77deae2ccf33ca8a6e04a49c9f6ba87ac569ce552f4bf1e358bdfdc303f74a31  /app/artifacts/model.pkl
+  insurance-api:task1-candidate   77deae2ccf33ca8a6e04a49c9f6ba87ac569ce552f4bf1e358bdfdc303f74a31  /app/artifacts/model.pkl
+
+Precondition satisfied: identical artifact, so what follows compares containers
+rather than models.
+
+  $ sudo docker run -d --name w6-orig -p 8300:8000 insurance-api:t10-patched
+  7b2af3956d2c0f5ff47150334af0d488d2f83d9075c932ec5d966e7ccaa29a60
+
+The same request sent to the candidate on 8100 and the original on 8300:
+
+  port 8100  status=200  time=0.464279s  review_probability=0.3304143647147481
+  port 8300  status=200  time=0.065642s  review_probability=0.3304143647147481
+
+Identical response body from both. The candidate's single sample at 0.46s
+against 0.07s looks like a regression until it is repeated; five samples each:
+
+  port 8100  0.007849 0.005402 0.005240 0.006626 0.005263
+  port 8300  0.008536 0.006886 0.005305 0.005239 0.005106
+
+Both containers sit in the same 5-8ms band, so the 0.46s was a first-request
+outlier on a cold worker, not a difference between the images.
+
+Memory, recorded as an observation and not a finding:
+
+  $ sudo docker stats --no-stream w6-ext w6-orig
+  [columns elided]
+  w6-ext    93.65MiB / 908.6MiB
+  w6-orig   175.7MiB / 908.6MiB
+
+Reported memory here includes page cache, it is a single sample, and the host
+has roughly 1GB in total, so this does not establish that the candidate uses
+less memory. It is noted because it was measured, not because it is explained.
+
+## Test runner
+
+scripts/container_regression.py starts the image under a fixed container name,
+polls /ready with a bounded timeout, asserts twelve checks over HTTP, dumps the
+container's recent logs when a check fails, and removes the container in a
+finally block. It uses the standard library only, so it runs anywhere the image
+runs. The tests/ directory is excluded from the build context and never reaches
+the image.
+
+  $ python3 scripts/container_regression.py
+  [twelve PASS lines]
+  RESULT PASS
+
+## Deliberate failure and recovery
+
+A suite that has only ever passed proves nothing about its ability to fail. The
+same image and the same script, with the model deliberately absent:
+
+  $ python3 scripts/container_regression.py --no-model ; echo "exit=$?"
+  FAIL container became ready
+  [repeated log lines showing 503 Model unavailable from the container]
+  removed w6-regression
+  RESULT FAIL
+  exit=1
+
+The readiness failure short-circuits the run, so the twelve checks never
+execute. Cleanup still runs, because it sits in the finally block. The non-zero
+exit status is the part a pipeline acts on. Running the same command again with
+the artifact restored:
+
+  $ python3 scripts/container_regression.py
+  [twelve PASS lines, identical to the earlier run]
+  RESULT PASS
+
+Same script, same image, artifact present: recovery confirmed.
