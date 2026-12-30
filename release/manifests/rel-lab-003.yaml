@@ -1,0 +1,26 @@
+release_id: rel-lab-003
+created_utc: "<fill-iso8601-utc>"
+environment: lab
+
+application:
+  image_reference: insurance-api:t10-patched
+  image_id_local: sha256:<fill-t10-patched-id>
+  registry_digest: null   # populated after Task 9; never copied from image_id_local
+  source_commit: <fill-commit-of-t10-patched>
+
+chart:
+  name: claims-api
+  version: <chart-version>
+
+configuration:
+  revision: cfg-lab-002
+  location: lab-inline-env
+  values:
+    APP_ENV: lab
+    LOG_LEVEL: DEBUG
+  rendered_sha256: null
+
+model:
+  artifact: artifacts/model.joblib
+  version: synthetic-claims-v1
+  checksum_sha256: 77deae2ccf33ca8a6e04a49c9f6ba87ac569ce552f4bf1e358bdfdc303f74a31

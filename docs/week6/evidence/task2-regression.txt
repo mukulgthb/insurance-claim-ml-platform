@@ -72,8 +72,8 @@ The baseline is insurance-api:t10-patched, the surviving Week 5 image and the
 one the host currently runs. Both images carry the same model artifact, so any
 difference in response comes from the serving container, not from the model.
 
-  insurance-api:t10-patched       77deae2ccf33ca8a6e04a49c9f6ba87ac569ce552f4bf1e358bdfdc303f74a31  /app/artifacts/model.joblib
-  insurance-api:task1-candidate   77deae2ccf33ca8a6e04a49c9f6ba87ac569ce552f4bf1e358bdfdc303f74a31  /app/artifacts/model.joblib
+  insurance-api:t10-patched       77deae2ccf33ca8a6e04a49c9f6ba87ac569ce552f4bf1e358bdfdc303f74a31  /srv/artifacts/model.joblib
+  insurance-api:task1-candidate   77deae2ccf33ca8a6e04a49c9f6ba87ac569ce552f4bf1e358bdfdc303f74a31  /srv/artifacts/model.joblib
 
 Precondition satisfied: identical artifact, so what follows compares containers
 rather than models.
