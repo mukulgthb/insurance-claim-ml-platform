@@ -1,25 +1,21 @@
 release_id: rel-lab-002
-created_utc: "<fill-iso8601-utc>"
+created_utc: "2026-12-30T13:39:13Z"
 environment: lab
-
 application:
   image_reference: insurance-api:task1-candidate
-  image_id_local: sha256:<fill-task1-candidate-id>
+  image_id_local: sha256:853fa02575f20755897c41813843f91382d31354569c3b1be7dd994dcf967f5d
   registry_digest: null   # populated after Task 9; never copied from image_id_local
-  source_commit: <fill-commit-of-task1-candidate>
-
+  source_commit: unknown  # gap: commit used for this build was not recorded at the time
 chart:
   name: claims-api
-  version: <chart-version>
-
+  version: not-yet-created  # chart operations execute on AKS in Task 10
 configuration:
   revision: cfg-lab-001
   location: lab-inline-env
   values:
     APP_ENV: lab
     LOG_LEVEL: INFO
-  rendered_sha256: null
-
+  rendered_sha256: 9bbd400e140576b30e7c288c81ac0ec17926d671817642e55a8aa92ce074868e
 model:
   artifact: artifacts/model.joblib
   version: synthetic-claims-v1
