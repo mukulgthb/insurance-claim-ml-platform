@@ -1,0 +1,197 @@
+Task 3 — Release manifest and compatibility
+Branch: week6-release-engineering
+Date: 2027-01-02
+Environment: local lab, Docker on EC2. Chart operations execute on AKS in Task 10,
+so the chart discussion is presented as design, which the brief permits.
+Companion: docs/week6/release-compatibility-matrix.md
+
+## Release manifests
+
+Three manifests under release/manifests/, each recording one combination of the
+four independently versioned parts.
+
+  rel-lab-001  baseline, known good
+    image   insurance-api:t10-patched
+    id      sha256:b86f066ded4ce8208ef3992767e500746ebad9e3e175bc01f2cac98c9746748b
+    config  cfg-lab-001  APP_ENV=lab LOG_LEVEL=INFO
+    render  9bbd400e140576b30e7c288c81ac0ec17926d671817642e55a8aa92ce074868e
+    model   77deae2ccf33ca8a6e04a49c9f6ba87ac569ce552f4bf1e358bdfdc303f74a31
+
+  rel-lab-002  application-only change from 001
+    image   insurance-api:task1-candidate
+    id      sha256:853fa02575f20755897c41813843f91382d31354569c3b1be7dd994dcf967f5d
+    config  cfg-lab-001, identical to 001
+    render  9bbd400e140576b30e7c288c81ac0ec17926d671817642e55a8aa92ce074868e
+    model   77deae2ccf33ca8a6e04a49c9f6ba87ac569ce552f4bf1e358bdfdc303f74a31
+
+  rel-lab-003  configuration-only change from 001
+    image   insurance-api:t10-patched, identical to 001
+    id      sha256:b86f066ded4ce8208ef3992767e500746ebad9e3e175bc01f2cac98c9746748b
+    config  cfg-lab-002  APP_ENV=lab LOG_LEVEL=DEBUG
+    render  4667b5f15954e8aed9ee7e166166a479b477000b8c1a6091a63c5f1b7778e174
+    model   77deae2ccf33ca8a6e04a49c9f6ba87ac569ce552f4bf1e358bdfdc303f74a31
+
+The render value is the SHA-256 of the configuration as the container receives
+it, canonicalised as one NAME=value per line sorted by name and newline
+terminated. Two revisions that render identically therefore share a value, and
+the 001-to-003 change is visible in the digest rather than only in prose.
+
+Fields deliberately not given values:
+
+  chart.version     not-yet-created. No chart exists in this repository;
+                    chart operations run on AKS in Task 10.
+  registry_digest   null. Set from the ACR digest after Task 9. Null means no
+                    registry has resolved these bytes, not that it is unset.
+  source_commit     unknown. The commit each image was built from was not
+                    recorded at build time. Recorded as a gap, not guessed.
+
+## Local image IDs are not registry digests
+
+  $ sudo docker images --no-trunc --format '{{.Repository}}:{{.Tag}}  {{.ID}}  DIGEST={{.Digest}}' insurance-api
+  insurance-api:task1-candidate  sha256:853fa02575f20755897c41813843f91382d31354569c3b1be7dd994dcf967f5d  DIGEST=sha256:853fa02575f20755897c41813843f91382d31354569c3b1be7dd994dcf967f5d
+  insurance-api:t10-patched  sha256:b86f066ded4ce8208ef3992767e500746ebad9e3e175bc01f2cac98c9746748b  DIGEST=sha256:b86f066ded4ce8208ef3992767e500746ebad9e3e175bc01f2cac98c9746748b
+
+  $ sudo docker image inspect --format '{{json .RepoTags}} {{json .RepoDigests}}' insurance-api:t10-patched insurance-api:task1-candidate
+  ["insurance-api:t10-patched"] ["insurance-api@sha256:b86f066ded4ce8208ef3992767e500746ebad9e3e175bc01f2cac98c9746748b"]
+  ["insurance-api:task1-candidate"] ["insurance-api@sha256:853fa02575f20755897c41813843f91382d31354569c3b1be7dd994dcf967f5d"]
+
+A registry-qualified reference always carries a host. These carry none, so the
+digests name local content only and have never been resolved by a registry.
+That is why registry_digest is null as a statement of fact.
+
+## Compatibility matrix
+
+The full matrix is in docs/week6/release-compatibility-matrix.md, covering
+application-only, configuration-only, chart-only and model-only change.
+
+The rule it records: what was validated last time was a combination, not a
+component, so changing one part invalidates the combination even when the other
+three are byte identical. Rebuild and revalidate are independent axes. The one
+change type that rebuilds nothing is the one demonstrated failing below.
+
+## Incompatible runtime configuration, promotion blocked
+
+rel-lab-003 moves one configuration value and nothing else: same image, same
+model, same chart. Under the matrix a configuration-only change rebuilds
+nothing, and that is the trap, because it can still fail absolutely.
+
+  $ sudo docker run --rm --name w6-badcfg -e APP_ENV=lab -e LOG_LEVEL=VERBOSE insurance-api:t10-patched ; echo "exit=$?"
+  Traceback (most recent call last):
+    File "<frozen runpy>", line 203, in _run_module_as_main
+    [...]
+    File "/opt/venv/lib/python3.14/site-packages/uvicorn/config.py", line 434, in load_app
+      return import_from_string(self.app)
+    [...]
+    File "/srv/app/main.py", line 22, in <module>
+      logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO").upper())
+      ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    [...]
+    File "/usr/local/lib/python3.14/logging/__init__.py", line 210, in _checkLevel
+      raise ValueError("Unknown level: %r" % level)
+  ValueError: Unknown level: 'VERBOSE'
+  exit=1
+
+The exception is raised while the application module is imported, before uvicorn
+binds a port. There is no window in which the process is alive but unhealthy: it
+never becomes a server, and it exits 1 on every start. Nothing was rebuilt to
+produce this and no image changed, which is why inspecting the artifact cannot
+find it -- the image is the one already serving. LOG_LEVEL happens to be
+validated at import by construction; the .upper() call means a lower-case
+"verbose" would have been accepted instead of rejected. A configuration surface
+with no validation at all would import cleanly and fail at first use, which is
+worse, because readiness would be green.
+
+Promotion is therefore blocked on the combination, not the artifact. The manifest
+records the configuration revision so this combination is refused before a
+rollout, and the refusal is a comparison of recorded values rather than a test of
+the container. The container only discovers the problem by dying.
+
+## Restoring the last known-good combination
+
+The restore was meant to be a restart. It was not, and why is worth more than
+the restore itself.
+
+  $ sudo docker inspect --format 'status={{.State.Status}} exit={{.State.ExitCode}} restart={{.HostConfig.RestartPolicy.Name}} started={{.State.StartedAt}} finished={{.State.FinishedAt}}' w6-restore
+  status=exited exit=255 restart=no started=2026-12-30T13:14:14.797901567Z finished=2027-01-02T10:15:54.770021198Z
+
+  $ systemctl status docker
+  [...]
+       Active: active (running) since Sat 2027-01-02 10:15:56 UTC; 28min ago
+  [...]
+
+The container finished at 10:15:54 and the daemon started at 10:15:56. The host
+rebooted, the container was stopped during shutdown, and nothing brought it back,
+because restart=no is the default for a container started by hand.
+
+  $ sudo docker ps -a
+  CONTAINER ID   IMAGE                       COMMAND                  CREATED      STATUS                        PORTS                                         NAMES
+  17f73ea2a3ca   insurance-api:t10-patched   "python -m uvicorn a…"   2 days ago   Exited (255) 28 minutes ago   0.0.0.0:8500->8000/tcp, [::]:8500->8000/tcp   w6-restore
+  24fcc4a5ab09   insurance-api:t10-patched   "python -m uvicorn a…"   7 days ago   Up 28 minutes                 127.0.0.1:18097->8000/tcp                     insurance-api
+
+Same image, same host, opposite outcomes. The difference is ownership: the
+surviving container is managed by insurance-api.service, which restarts it at
+boot. A container with no owner is a process that happened to be started once.
+Restoration is an action, not a state, and nothing in a manifest causes a release
+to be running.
+
+  $ sudo docker start w6-restore
+  w6-restore
+  sleep 3
+  ready status=000
+  predict status=000
+
+A fixed three-second wait was wrong, and wrong in the specific way the Task 2
+regression runner exists to avoid: it polls /ready to a bounded timeout instead
+of guessing at startup duration. Connection refused means the socket was not open
+yet, whereas a container with a missing model still listens and reports 503 from
+readiness. Different failures, and only polling separates them.
+
+  $ sudo docker ps -a --filter name=w6-restore --format '{{.Status}} | {{.Ports}}'
+  curl -s -w '\nready status=%{http_code}\n' http://localhost:8500/ready
+  Up 2 minutes | 0.0.0.0:8500->8000/tcp, [::]:8500->8000/tcp
+  {"status":"ready","model_loaded":true,"model_version":"synthetic-claims-v1"}
+  ready status=200
+
+  $ curl -s -w '\npredict status=%{http_code}\n' -X POST http://localhost:8500/v1/predict -H 'Content-Type: application/json' -d '{"claim_id":"CLM-9001","claim_amount":25000,"policy_tenure_days":365,"previous_claims":2,"incident_delay_days":5}'
+  {"claim_id":"CLM-9001","model_version":"synthetic-claims-v1","requires_manual_review":false,"review_probability":0.3304143647147481}
+  predict status=200
+
+Readiness proves a healthy container. The prediction proves it is the recorded
+release: 0.3304143647147481 is deterministic for these inputs and was established
+in Task 2, so it fingerprints model bytes, feature order and preprocessing
+together. A service that is ready but returns a different number is a different
+release passing the same health checks.
+
+exit=255 is recorded as observed, not explained. It signals an exit Docker could
+not map cleanly, unlike 137 which would mean SIGKILL; the timestamps already
+establish the cause and the code adds ambiguity rather than evidence.
+
+## Why Helm rollback is not a release rollback
+
+Design reasoning. Chart operations execute on AKS in Task 10.
+
+Helm rollback restores a release's rendered manifests to a previous revision.
+That is one of the four parts the manifest records, and only the part that lives
+inside the chart. Three things it does not restore:
+
+- Independently managed configuration. When the ConfigMap or external
+  configuration is applied by another pipeline, rollback returns the Deployment
+  to the old chart while it keeps consuming the new settings. The workload then
+  runs the old definition with new configuration, a combination that never passed
+  validation and is worse than either revision alone. The LOG_LEVEL=VERBOSE case
+  is exactly this shape: the image is fine and the settings kill it.
+- Persistent data. Rolling back a Deployment does not undo a schema migration.
+  Code that expects the older schema may face data written in the newer format, so
+  a rollback can yield a release that worked before and does not work now. PVC
+  contents are not versioned by the chart at all.
+- Secrets rotated outside the chart. A rolled-back release may reference a
+  credential that has since been revoked or replaced.
+
+Rollback also presumes history exists. Release history has a retention limit, and
+a revision that has been pruned cannot be rolled back to when it is needed.
+
+So the manifest is a rollback target list for all four parts, not a record of
+them. Restoring a release means restoring the recorded combination -- image
+digest, rendered configuration, chart version, model checksum -- and that is only
+possible because each part is tracked independently. Helm covers the chart part
+and nothing else.
